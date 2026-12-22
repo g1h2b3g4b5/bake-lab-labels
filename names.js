@@ -15,15 +15,19 @@ export const isOld = (fileName) => /^\s*old\b/i.test(fileName);
 
 const KINDS = { standard: "Standard", onetime: "One-time" };
 const SIZES = { whole: "Whole", slice: "Slices" };
+// Files that can't be renamed in Drive, and the name each should be read as.
+const ALIASES = { "BakeLab_PumpkinSpice_62mm_v9.png": "BakeLab_OneTime_Slice_PumpkinSpice_Co-opEdition_62mm.png" };
 const ORDER = ["Standard · Whole", "Standard · Slices", "One-time · Whole", "One-time · Slices", "Extras", "Other"];
 
 /**
  * Reads a name written as BakeLab_<Standard|OneTime>_<Whole|Slice>_<Flavor>[_<Variant>]_62x<length>mm.png,
  * or BakeLab_Extra_<Name>_62x<length>mm.png for toppings and other extras.
+ * Standard is a label that gets used again; OneTime is one made for a single occasion, like the co-op edition.
  * The group is where it goes in the menu; the label is the flavor and variant.
  * Names written any other way go under "Other" with their tidied name.
  */
-export function sortOf(fileName) {
+export function sortOf(driveName) {
+  const fileName = ALIASES[driveName] || driveName;
   const extra = fileName.match(/^BakeLab_Extra_(.+)$/i);
   if (extra) return { group: "Extras", label: niceName(extra[1]) };
   const found = fileName.match(/^BakeLab_(Standard|OneTime)_(Whole|Slice)_(.+)$/i);
