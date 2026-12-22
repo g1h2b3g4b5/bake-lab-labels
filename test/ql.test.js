@@ -66,10 +66,21 @@ test("menu names", () => {
   assert.equal(niceName("BakeLab_PeppermintBark_Slice_62x114mm.png"), "Peppermint Bark Slice");
   assert.equal(niceName("BakeLab_ChantillyVanilla_GlutenFree_Whole_62x147mm.png"), "Chantilly Vanilla Gluten Free Whole");
   const menu = menuOf([
-    { id: "1", name: "BakeLab_PumpkinSpice_Sample_62x105mm.png", folder: "Slice Labels" },
-    { id: "2", name: "BakeLab_PumpkinSpice_Sample_62x93mm.png", folder: "Slice Labels" },
+    { id: "1", name: "BakeLab_OneTime_Slice_PumpkinSpice_Sample_62x105mm.png", folder: "Slice Labels" },
+    { id: "2", name: "BakeLab_OneTime_Slice_PumpkinSpice_Sample_62x93mm.png", folder: "Slice Labels" },
     { id: "3", name: "OLD - BakeLab_SugaredCranberries_62mm_1.0in (pixel text).png", folder: "Product Labels" },
-    { id: "4", name: "BakeLab_PeppermintBark_Slice_62x114mm.png", folder: "Slice Labels" },
+    { id: "4", name: "BakeLab_OneTime_Whole_PeppermintBark_62x152mm.png", folder: "Product Labels" },
+    { id: "5", name: "BakeLab_Standard_Whole_ChantillyVanilla_GlutenFree_62x147mm.png", folder: "Product Labels" },
+    { id: "6", name: "BakeLab_PumpkinSpice_62mm_v9.png", folder: "Slice Labels" },
   ]);
-  assert.deepEqual(menu.map((item) => item.label), ["Peppermint Bark Slice", "Pumpkin Spice Sample (62x105mm)", "Pumpkin Spice Sample (62x93mm)"]);
+  assert.deepEqual(
+    menu.map((item) => `${item.group} | ${item.label}`),
+    [
+      "Standard · Whole | Chantilly Vanilla Gluten Free",
+      "One-time · Whole | Peppermint Bark",
+      "One-time · Slices | Pumpkin Spice Sample (62x105mm)",
+      "One-time · Slices | Pumpkin Spice Sample (62x93mm)",
+      "Other | Pumpkin Spice 62mm v9",
+    ],
+  );
 });

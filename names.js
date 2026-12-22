@@ -13,17 +13,36 @@ export function niceName(fileName) {
 /** Files to leave out of the list: anything marked old. */
 export const isOld = (fileName) => /^\s*old\b/i.test(fileName);
 
+const KINDS = { standard: "Standard", onetime: "One-time" };
+const SIZES = { whole: "Whole", slice: "Slices", extra: "Extras" };
+const ORDER = ["Standard · Whole", "Standard · Slices", "Standard · Extras", "One-time · Whole", "One-time · Slices", "One-time · Extras", "Other"];
+
 /**
- * The list for the menu: old files dropped, names tidied, and the size put back
- * on any names that would otherwise be the same.
+ * Reads a name written as BakeLab_<Standard|OneTime>_<Whole|Slice|Extra>_<Flavor>[_<Variant>]_62x<length>mm.png.
+ * The group is where it goes in the menu; the label is the flavor and variant.
+ * Names written any other way go under "Other" with their tidied name.
+ */
+export function sortOf(fileName) {
+  const found = fileName.match(/^BakeLab_(Standard|OneTime)_(Whole|Slice|Extra)_(.+)$/i);
+  if (!found) return { group: "Other", label: niceName(fileName) };
+  return {
+    group: `${KINDS[found[1].toLowerCase()]} · ${SIZES[found[2].toLowerCase()]}`,
+    label: niceName(found[3]),
+  };
+}
+
+/**
+ * The list for the menu: old files dropped, sorted into groups, and the size put
+ * back on any names that would otherwise be the same.
  */
 export function menuOf(files) {
-  const kept = files.filter((file) => !isOld(file.name)).map((file) => ({ ...file, label: niceName(file.name) }));
+  const kept = files.filter((file) => !isOld(file.name)).map((file) => ({ ...file, ...sortOf(file.name) }));
   for (const item of kept) {
-    const twins = kept.filter((other) => other.folder === item.folder && niceName(other.name) === niceName(item.name));
+    const plain = sortOf(item.name).label;
+    const twins = kept.filter((other) => other.group === item.group && sortOf(other.name).label === plain);
     if (twins.length < 2) continue;
     const size = item.name.match(/\d+\s*x\s*\d+(\.\d+)?\s*mm/i);
-    item.label = size ? `${item.label} (${size[0].replace(/\s/g, "")})` : item.name.replace(/\.[a-z0-9]+$/i, "");
+    item.label = size ? `${plain} (${size[0].replace(/\s/g, "")})` : item.name.replace(/\.[a-z0-9]+$/i, "");
   }
-  return kept.sort((a, b) => a.folder.localeCompare(b.folder) || a.label.localeCompare(b.label));
+  return kept.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group) || a.label.localeCompare(b.label));
 }

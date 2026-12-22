@@ -87,9 +87,9 @@ async function loadList() {
     ui.pick.replaceChildren();
     let group = null;
     for (const item of menu) {
-      if (!group || group.label !== item.folder) {
+      if (!group || group.label !== item.group) {
         group = document.createElement("optgroup");
-        group.label = item.folder;
+        group.label = item.group;
         ui.pick.append(group);
       }
       const option = new Option(item.label, item.id);
