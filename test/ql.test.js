@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { menuOf, niceName } from "../names.js";
+import { findAgain, menuOf, niceName, titleOf } from "../names.js";
 import { LABEL_DOTS, encodeJob, padRows, parseStatus, rowsFor, statusRequest, toDots } from "../ql.js";
 
 test("the print job is byte for byte what brother_ql sends a QL-570", () => {
@@ -87,4 +87,20 @@ test("menu names", () => {
       "Other | Mystery",
     ],
   );
+});
+
+test("the picked label is kept when its file is replaced", () => {
+  const before = menuOf([
+    { id: "a", name: "BakeLab_Standard_Whole_ChantillyVanilla_62x140mm.png" },
+    { id: "b", name: "BakeLab_Extra_CrushedPeppermint_62x51mm.png" },
+  ]);
+  const title = titleOf(before.find((item) => item.id === "b"));
+  const after = menuOf([
+    { id: "a", name: "BakeLab_Standard_Whole_ChantillyVanilla_62x140mm.png" },
+    { id: "b", name: "OLD - BakeLab_Extra_CrushedPeppermint_62x51mm.png" },
+    { id: "c", name: "BakeLab_Extra_CrushedPeppermint_62x47mm.png" },
+  ]);
+  assert.equal(findAgain(after, "b", title).id, "c");
+  assert.equal(findAgain(after, "a", title).id, "a");
+  assert.equal(findAgain(after, "gone", "Extras | Gone"), undefined);
 });

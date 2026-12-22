@@ -1,4 +1,4 @@
-import { menuOf } from "./names.js";
+import { findAgain, menuOf, titleOf } from "./names.js?v=2";
 import { canPrint, print } from "./printer.js";
 import { LABEL_DOTS, MAX_ROWS, encodeJob, lengthMm, padRows, rowsFor, toDots } from "./ql.js";
 
@@ -93,6 +93,7 @@ async function loadList() {
         ui.pick.append(group);
       }
       const option = new Option(item.label, item.id);
+      option.dataset.title = titleOf(item);
       group.append(option);
     }
     if (menu.length === 0) {
@@ -100,8 +101,19 @@ async function loadList() {
       return;
     }
     const last = store.get("last");
-    if (menu.some((item) => item.id === last)) ui.pick.value = last;
+    const again = findAgain(menu, last, store.get("lastTitle"));
     ui.pick.disabled = false;
+    if (again) ui.pick.value = again.id;
+    else if (last) {
+      // Never swap in a different label without her noticing.
+      const ask = new Option("Pick a label", "", true, true);
+      ask.disabled = true;
+      ui.pick.prepend(ask);
+      current = null;
+      refresh();
+      say("The label you had picked is no longer in Drive. Pick another one.", "problem");
+      return;
+    }
     await showPicked();
   } catch (error) {
     say("The labels could not be loaded from Drive. Check the internet connection, then tap Reload.", "problem");
@@ -113,6 +125,7 @@ async function showPicked() {
   const id = ui.pick.value;
   if (!id) return;
   store.set("last", id);
+  store.set("lastTitle", ui.pick.selectedOptions[0].dataset.title);
   current = null;
   refresh();
   say("Loading the label…");

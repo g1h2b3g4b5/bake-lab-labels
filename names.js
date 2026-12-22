@@ -53,3 +53,11 @@ export function menuOf(files) {
   }
   return kept.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group) || a.label.localeCompare(b.label));
 }
+
+/** What a label is called in the menu, used to recognise it after its file is replaced. */
+export const titleOf = (item) => `${item.group} | ${item.label}`;
+
+/** The label picked last time: the same file, or else the file that now has its place in the menu. */
+export function findAgain(menu, id, title) {
+  return menu.find((item) => item.id === id) || menu.find((item) => titleOf(item) === title);
+}
