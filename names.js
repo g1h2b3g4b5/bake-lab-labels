@@ -14,16 +14,19 @@ export function niceName(fileName) {
 export const isOld = (fileName) => /^\s*old\b/i.test(fileName);
 
 const KINDS = { standard: "Standard", onetime: "One-time" };
-const SIZES = { whole: "Whole", slice: "Slices", extra: "Extras" };
-const ORDER = ["Standard · Whole", "Standard · Slices", "Standard · Extras", "One-time · Whole", "One-time · Slices", "One-time · Extras", "Other"];
+const SIZES = { whole: "Whole", slice: "Slices" };
+const ORDER = ["Standard · Whole", "Standard · Slices", "One-time · Whole", "One-time · Slices", "Extras", "Other"];
 
 /**
- * Reads a name written as BakeLab_<Standard|OneTime>_<Whole|Slice|Extra>_<Flavor>[_<Variant>]_62x<length>mm.png.
+ * Reads a name written as BakeLab_<Standard|OneTime>_<Whole|Slice>_<Flavor>[_<Variant>]_62x<length>mm.png,
+ * or BakeLab_Extra_<Name>_62x<length>mm.png for toppings and other extras.
  * The group is where it goes in the menu; the label is the flavor and variant.
  * Names written any other way go under "Other" with their tidied name.
  */
 export function sortOf(fileName) {
-  const found = fileName.match(/^BakeLab_(Standard|OneTime)_(Whole|Slice|Extra)_(.+)$/i);
+  const extra = fileName.match(/^BakeLab_Extra_(.+)$/i);
+  if (extra) return { group: "Extras", label: niceName(extra[1]) };
+  const found = fileName.match(/^BakeLab_(Standard|OneTime)_(Whole|Slice)_(.+)$/i);
   if (!found) return { group: "Other", label: niceName(fileName) };
   return {
     group: `${KINDS[found[1].toLowerCase()]} · ${SIZES[found[2].toLowerCase()]}`,
