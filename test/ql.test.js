@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { menuOf, niceName } from "../names.js";
+import { LABEL_DOTS, encodeJob, padRows, parseStatus, rowsFor, statusRequest, toDots } from "../ql.js";
+
+test("the print job is byte for byte what brother_ql sends a QL-570", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ql-"));
+  for (const rows of [150, 400, 1244]) {
+    const base = join(dir, `label${rows}`);
+    execFileSync("python3", [new URL("./reference.py", import.meta.url).pathname, base, String(rows)]);
+    const dots = new Uint8Array(readFileSync(`${base}.dots`));
+    const expected = new Uint8Array(readFileSync(`${base}.bin`));
+    assert.deepEqual(encodeJob(dots, rows, 1), expected);
+  }
+});
+
+test("copies repeat the page", () => {
+  const dots = new Uint8Array(LABEL_DOTS * 150);
+  const one = encodeJob(dots, 150, 1);
+  const three = encodeJob(dots, 150, 3);
+  assert.equal(three.length, 202 + (one.length - 202) * 3);
+  assert.deepEqual(three.subarray(0, one.length), one);
+  assert.deepEqual(three.subarray(one.length, one.length + one.length - 202), one.subarray(202));
+});
+
+test("black and white stay solid, grey is dithered", () => {
+  const rows = 10;
+  const grey = new Uint8Array(LABEL_DOTS * rows);
+  grey.fill(255, 0, LABEL_DOTS * 3);
+  grey.fill(0, LABEL_DOTS * 3, LABEL_DOTS * 6);
+  grey.fill(128, LABEL_DOTS * 6);
+  const dots = toDots(grey, rows);
+  assert.equal(dots.subarray(0, LABEL_DOTS * 3).reduce((a, b) => a + b), 0);
+  assert.equal(dots.subarray(LABEL_DOTS * 3, LABEL_DOTS * 6).reduce((a, b) => a + b), LABEL_DOTS * 3);
+  const share = dots.subarray(LABEL_DOTS * 7).reduce((a, b) => a + b) / (LABEL_DOTS * 3);
+  assert.ok(share > 0.4 && share < 0.6, `grey printed ${share}`);
+});
+
+test("sizes and short labels", () => {
+  assert.equal(rowsFor(696, 1244), 1244);
+  assert.equal(rowsFor(1392, 2488), 1244);
+  const { rows, dots } = padRows(new Uint8Array(LABEL_DOTS * 100).fill(1), 100);
+  assert.equal(rows, 150);
+  assert.equal(dots.length, LABEL_DOTS * 150);
+  assert.equal(dots[0], 0);
+});
+
+test("status", () => {
+  assert.equal(statusRequest().length, 203);
+  const reply = new Uint8Array(32);
+  reply.set([0x80, 0x20, 0x42]);
+  reply[10] = 62;
+  reply[11] = 0x0a;
+  assert.deepEqual(parseStatus(reply), { errors: [], widthMm: 62, continuous: true, printed: false, failed: false });
+  reply[9] = 0x10;
+  assert.deepEqual(parseStatus(reply).errors, ["The printer's cover is open."]);
+  assert.equal(parseStatus(new Uint8Array(5)), null);
+  assert.equal(parseStatus(null), null);
+});
+
+test("menu names", () => {
+  assert.equal(niceName("BakeLab_PeppermintBark_Slice_62x114mm.png"), "Peppermint Bark Slice");
+  assert.equal(niceName("BakeLab_ChantillyVanilla_GlutenFree_Whole_62x147mm.png"), "Chantilly Vanilla Gluten Free Whole");
+  const menu = menuOf([
+    { id: "1", name: "BakeLab_PumpkinSpice_Sample_62x105mm.png", folder: "Slice Labels" },
+    { id: "2", name: "BakeLab_PumpkinSpice_Sample_62x93mm.png", folder: "Slice Labels" },
+    { id: "3", name: "OLD - BakeLab_SugaredCranberries_62mm_1.0in (pixel text).png", folder: "Product Labels" },
+    { id: "4", name: "BakeLab_PeppermintBark_Slice_62x114mm.png", folder: "Slice Labels" },
+  ]);
+  assert.deepEqual(menu.map((item) => item.label), ["Peppermint Bark Slice", "Pumpkin Spice Sample (62x105mm)", "Pumpkin Spice Sample (62x93mm)"]);
+});

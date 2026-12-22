@@ -1,0 +1,6 @@
+{
+  "name": "bake-lab-labels",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/" }
+}
